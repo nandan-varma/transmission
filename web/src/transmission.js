@@ -561,7 +561,11 @@ export class Transmission extends EventTarget {
         touch.long_press_callback = null;
       });
       e_.addEventListener('contextmenu', (event_) => {
-        event_.preventDefault();
+        right_click(event_);
+        const popup = this.popup[Transmission.default_popup_level];
+        if (popup) {
+          popup.root.style.pointerEvents = 'auto';
+        }
       });
     } else {
       e_.addEventListener('mousemove', (event_) => {
