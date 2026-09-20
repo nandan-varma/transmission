@@ -561,6 +561,8 @@ export class Transmission extends EventTarget {
         touch.long_press_callback = null;
       });
       e_.addEventListener('contextmenu', (event_) => {
+        touch.x = event_.pageX;
+        touch.y = event_.pageY;
         right_click(event_);
         const popup = this.popup[Transmission.default_popup_level];
         if (popup) {
