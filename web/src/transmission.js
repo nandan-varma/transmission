@@ -81,6 +81,7 @@ export class Transmission extends EventTarget {
     this.pointer_device = Object.seal({
       is_touch_device: 'ontouchstart' in globalThis,
       long_press_callback: null,
+      pending_secondary_click: false,
       x: 0,
       y: 0,
     });
@@ -532,6 +533,14 @@ export class Transmission extends EventTarget {
         touch.x = event_.touches[0].pageX;
         touch.y = event_.touches[0].pageY;
 
+        if (touch.pending_secondary_click) {
+          touch.pending_secondary_click = false;
+          clearTimeout(touch.long_press_callback);
+          touch.long_press_callback = null;
+          right_click(event_);
+          return;
+        }
+
         if (touch.long_press_callback) {
           clearTimeout(touch.long_press_callback);
           touch.long_press_callback = null;
@@ -563,27 +572,19 @@ export class Transmission extends EventTarget {
       e_.addEventListener('contextmenu', (event_) => {
         event_.preventDefault();
       });
-      // iOS doesn't reliably dispatch 'contextmenu' for a mouse's secondary
-      // click on a touch device, and targets <html> when it does.
-      document.addEventListener('mouseup', (event_) => {
+      // A mouse's secondary click on a touch device reports an unusable
+      // target (<html>) and coordinates on its own mouse/contextmenu
+      // events, but fires a normal, correctly-targeted touchstart/touchend
+      // pair alongside it. Use the mouse event only to flag the next
+      // touchstart as a secondary click.
+      document.addEventListener('mousedown', (event_) => {
         if (event_.button !== 2) {
           return;
         }
-        const target = document.elementFromPoint(
-          event_.clientX,
-          event_.clientY,
-        );
-        if (!e_.contains(target)) {
-          return;
-        }
-        touch.x = event_.pageX;
-        touch.y = event_.pageY;
-        Object.defineProperty(event_, 'target', { value: target });
-        right_click(event_);
-        const popup = this.popup[Transmission.default_popup_level];
-        if (popup) {
-          popup.root.style.pointerEvents = 'auto';
-        }
+        touch.pending_secondary_click = true;
+        setTimeout(() => {
+          touch.pending_secondary_click = false;
+        }, 300);
       });
     } else {
       e_.addEventListener('mousemove', (event_) => {
