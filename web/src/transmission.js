@@ -563,29 +563,22 @@ export class Transmission extends EventTarget {
       e_.addEventListener('contextmenu', (event_) => {
         event_.preventDefault();
       });
-      // A secondary click from an external mouse on a touch device doesn't
-      // reliably dispatch 'contextmenu', and when it does, iOS Safari can
-      // report the event's target as the root <html> element instead of
-      // the element under the pointer. 'mouseup' with button 2 fires
-      // consistently, so use that as the trigger and recover the real
-      // target with elementFromPoint().
+      // iOS doesn't reliably dispatch 'contextmenu' for a mouse's secondary
+      // click on a touch device, and targets <html> when it does.
       document.addEventListener('mouseup', (event_) => {
         if (event_.button !== 2) {
           return;
         }
-        const real_target = document.elementFromPoint(
+        const target = document.elementFromPoint(
           event_.clientX,
           event_.clientY,
         );
-        if (!e_.contains(real_target)) {
+        if (!e_.contains(target)) {
           return;
         }
         touch.x = event_.pageX;
         touch.y = event_.pageY;
-        Object.defineProperty(event_, 'target', {
-          configurable: true,
-          value: real_target,
-        });
+        Object.defineProperty(event_, 'target', { value: target });
         right_click(event_);
         const popup = this.popup[Transmission.default_popup_level];
         if (popup) {
